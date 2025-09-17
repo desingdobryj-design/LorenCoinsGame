@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Loren-Coins</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root{
+      --bg:#000;
+      --panel:#0b0b0d;
+      --red:#ff173a;
+      --red-glow:0 0 8px #ff173a, 0 0 16px #ff173a, 0 0 28px #b4001a;
+      --yellow:#ffd60a;
+      --yellow-glow:0 0 8px #ffd60a, 0 0 16px #ffd60a, 0 0 28px #b89a00;
+      --vio:#6b6bff;
+      --green:#26d07c;
+    }
+    *{box-sizing:border-box}
+    body{margin:0; background:var(--bg); color:#fff; font-family:Inter,system-ui,Segoe UI,Arial,sans-serif;}
+
+    header{
+      position:sticky; top:0; z-index:30;
+      display:flex; align-items:center; justify-content:space-between;
+      padding:10px 14px; background:#09090a; border-bottom:1px solid #1b1b1b;
+    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.6px}
+    .neon-red{color:var(--red); text-shadow:var(--red-glow)}
+    .neon-yellow{color:var(--yellow); text-shadow:var(--yellow-glow)}
+    .balance{font-size:18px; display:flex; align-items:center; gap:6px}
+    .coin{filter:drop-shadow(0 0 6px rgba(255,215,0,.7))}
+    .right-tools{display:flex; align-items:center; gap:8px}
+    .chip{
+      background:#121216; border:1px solid #2a2a2a; padding:6px 10px; border-radius:10px; cursor:pointer; user-select:none;
+      transition:.15s; display:flex; align-items:center; gap:8px; color:#fff;
+    }
+    .chip:hover{border-color:#3a3a3a; transform:translateY(-1px)}
+    .chip.vip{border-color:var(--yellow); box-shadow:var(--yellow-glow)}
+    .chip.profile{border-color:var(--red); box-shadow:var(--red-glow)}
+    .chip.inv{border-color:var(--vio); box-shadow:0 0 8px #6b6bff88, 0 0 18px #6b6bff44}
+    .avatar{width:24px; height:24px; border-radius:50%; display:grid; place-items:center; font-size:14px; background:#16161b; border:1px solid #2c2c2c;}
+    .vip-badge{
+      font-size:12px; padding:2px 6px; border-radius:999px; border:1px solid var(--yellow);
+      color:#111; background:linear-gradient(180deg, rgba(255,214,10,.5), rgba(255,214,10,.18));
+      text-shadow:var(--yellow-glow); display:none;
+    }
+    .vip-title{font-size:11px; color:#ffd60a; text-shadow:var(--yellow-glow); display:none; margin-top:2px}
+    .vip-on .vip-badge{ display:inline-block; }
+    .vip-on .vip-title{ display:block; }
+
+    /* AURA */
+    @keyframes shimmer {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .aura { background-size: 200% 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shimmer 2.5s linear infinite; }
+    .aura-white{ background-image: linear-gradient(90deg,#ffffff,#d9d9d9,#ffffff); text-shadow: 0 0 10px rgba(255,255,255,.6), 0 0 18px rgba(255,255,255,.35); }
+    .aura-purple{ background-image: linear-gradient(90deg,#b26dff,#7a3cff,#b26dff); text-shadow: 0 0 10px rgba(178,109,255,.5), 0 0 18px rgba(122,60,255,.35); }
+
+    .wrap{max-width:940px; margin:0 auto; padding:16px}
+    .center{display:flex; flex-direction:column; align-items:center; gap:14px; margin-top:24px}
+
+    .click-btn{
+      width:160px; height:160px; border-radius:50%; border:2px solid rgba(255,23,58,.6);
+      background:radial-gradient(circle at 30% 30%, #ff334e 0%, #d4002a 35%, #7a0017 70%, #2a0008 100%);
+      color:#fff; font-weight:800; font-size:24px; letter-spacing:.5px; cursor:pointer;
+      box-shadow:0 0 18px #ff173a inset, 0 0 24px #ff173a, 0 0 52px rgba(255,23,58,.4);
+      transition:transform .05s ease, filter .05s ease;
+    }
+    .click-btn:active{transform:scale(0.97); filter:brightness(1.15)}
+    .mini-stats{font-size:13px; color:#cfcfcf; opacity:.9}
+    .controls{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+    .btn{ background:#121216; color:#fff; border:1px solid #2b2b2b; padding:10px 16px; border-radius:10px; cursor:pointer; transition:.15s; }
+    .btn.red{border-color:var(--red); box-shadow:var(--red-glow)}
+    .btn.green{border-color:var(--green); box-shadow:0 0 8px #26d07c88}
+    .btn:hover{transform:translateY(-1px)}
+    .inline-btn{padding:6px 10px; font-size:13px}
+    .hidden{display:none!important}
+
+    /* Drawers */
+    .drawer{
+      position:fixed; left:0; right:0; bottom:0; background:linear-gradient(180deg,#0a0a0c 0%, #09090a 100%);
+      border-top:1px solid #262626; box-shadow:0 -10px 30px rgba(0,0,0,.5);
+      padding:16px; transform:translateY(100%); transition:transform .25s ease; z-index:25;
+    }
+    .drawer.open{transform:translateY(0)}
+    .drawer-top{display:flex; align-items:center; justify-content:space-between; max-width:940px; margin:0 auto 10px auto}
+    .drawer-title{font-weight:800; letter-spacing:.6px}
+    .drawer-close{
+      width:36px; height:36px; border-radius:50%; border:1px solid var(--red);
+      display:grid; place-items:center; background:#151517; color:#fff; cursor:pointer;
+      box-shadow:var(--red-glow);
+    }
+    .drawer-grid{display:grid; grid-template-columns:1fr; gap:14px; max-width:940px; margin:0 auto}
+    .panel{background:#0b0b0d; border:1px solid #262626; border-radius:14px; padding:14px;}
+    .panel.red{border-color:var(--red); box-shadow:var(--red-glow)}
+    .panel.yellow{border-color:var(--yellow); box-shadow:var(--yellow-glow)}
+    .panel.blue{border-color:var(--vio); box-shadow:0 0 12px #6b6bff66 inset}
+    .panel.green{border-color:var(--green); box-shadow:0 0 12px #26d07c66 inset}
+    .panel h3{margin:6px 0 10px 0; font-size:16px; letter-spacing:.6px}
+    .note{color:#bdbdbd; font-size:13px}
+    .list{display:grid; gap:10px}
+    .item-row{
+      display:flex; justify-content:space-between; align-items:center; background:#0f0f13; border:1px solid #212121; border-radius:12px; padding:10px 12px;
+    }
+    .item-row.locked{opacity:.65}
+    .price{color:var(--yellow); text-shadow:var(--yellow-glow); font-weight:700}
+
+    /* Modals */
+    .modal-backdrop{
+      position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:40;
+      backdrop-filter: blur(2px);
+    }
+    .modal-backdrop.show{display:flex}
+    .modal{
+      width:min(700px, 94vw); background:#0c0c10; border:1px solid #2b2b2b; border-radius:14px; padding:16px;
+      box-shadow:0 0 20px rgba(255,23,58,.2), 0 0 40px rgba(255,214,10,.08);
+    }
+    .modal h2{margin:0 0 12px 0}
+    .row{display:grid; gap:10px}
+    .row.cols-2{grid-template-columns:1fr 1fr}
+    .row.cols-3{grid-template-columns:1fr 1fr 1fr}
+    .input, .code-input, .select{
+      width:100%; padding:10px 12px; border-radius:10px; background:#0f0f14; border:1px solid #2a2a2a; color:#fff;
+    }
+    .action{display:flex; gap:10px; justify-content:flex-end; margin-top:10px}
+    .tag{font-size:12px; color:#bdbdbd}
+    .divider{height:1px; background:#1e1e1e; margin:10px 0}
+
+    /* Avatar gallery */
+    .gallery{display:grid; grid-template-columns:repeat(5, 1fr); gap:8px}
+    .av-item{
+      height:48px; border-radius:10px; display:grid; place-items:center; font-size:22px; cursor:pointer; border:1px solid #2b2b2b; background:#121216;
+    }
+    .av-item.selected{border-color:var(--red); box-shadow:var(--red-glow)}
+
+    /* Inventory */
+    .inv-card{background:#0f0f13; border:1px solid #212121; border-radius:12px; padding:12px;}
+    .checkline{display:flex; align-items:center; justify-content:space-between; gap:10px}
+    .equip{display:flex; align-items:center; gap:8px; cursor:pointer;}
+    .palette{background:#0f0f14; border:1px solid #2a2a2a; border-radius:10px; padding:10px; margin-top:8px;}
+    .palette .preview{font-weight:900; font-size:18px; margin-top:6px;}
+
+    /* CAPTCHA overlay (3 digits) */
+    .captcha-overlay{
+      position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:100;
+    }
+    .captcha-overlay.show{display:flex}
+    .captcha-card{
+      width:min(520px, 92vw); background:#0a0a0e; border:1px solid #ff2d55; border-radius:16px; padding:18px;
+      box-shadow:0 0 30px rgba(255,45,85,.45); text-align:center;
+    }
+    .captcha-text{
+      font-size:32px; letter-spacing:10px; font-weight:900; margin:10px 0 12px;
+      color:#fff; text-shadow:0 0 10px rgba(255,45,85,.8);
+      user-select:none;
+    }
+    .captcha-input{ text-align:center; font-size:18px; letter-spacing:4px }
+    .hint{font-size:12px; color:#bdbdbd}
+    @media(min-width:720px){ .drawer-grid{grid-template-columns:1fr 1fr} }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="neon-yellow">Loren</span><span class="neon-red">-Coins</span>
+    </div>
+    <div class="balance">
+      Coins: <span id="coins">0</span> <span class="coin">🪙</span>
+      <span id="multiplierTag" class="tag" style="margin-left:8px">×1</span>
+    </div>
+    <div class="right-tools">
+      <button id="vipBtn" class="chip vip">VIP</button>
+      <button id="inventoryBtn" class="chip inv">Инвентарь</button>
+      <button id="profileBtn" class="chip profile">
+        <div id="hdrAvatar" class="avatar">👾</div>
+        <div>
+          <div id="hdrNick" class="neon-red">Гость</div>
+          <div id="hdrVipRow" class="vip-badge">VIP</div>
+          <div id="hdrVipTitle" class="vip-title">VIP</div>
+        </div>
+      </button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="center">
+      <button id="clickBtn" class="click-btn">Клик</button>
+      <div class="mini-stats" id="miniStats">Нажми, чтобы заработать коины. Бонусы усиливают каждый клик.</div>
+      <div class="controls">
+        <button id="openStore" class="btn red">Магазин</button>
+        <button id="openBusiness" class="btn green">Бизнес</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Store Drawer -->
+  <div id="store" class="drawer" aria-hidden="true">
+    <div class="drawer-top">
+      <div class="drawer-title neon-red">МАГАЗИН</div>
+      <button id="storeCloseX" class="drawer-close" title="Закрыть">✕</button>
+    </div>
+    <div class="drawer-grid">
+      <div class="panel red">
+        <h3 class="neon-red">BOOST</h3>
+        <div class="note">Усиливает количество коинов за клик.</div>
+        <div id="boostList" class="list"></div>
+      </div>
+
+      <div class="panel yellow">
+        <h3 class="neon-yellow">SHOP</h3>
+        <div class="item-row">
+          <div>
+            <div class="neon-yellow" style="font-weight:800; letter-spacing:.6px">VIP</div>
+            <div class="note">×7 клики • +300 🪙/сек • титул VIP под ником</div>
+          </div>
+          <div class="price">150 000 🪙</div>
+        </div>
+        <div class="vip-box">
+          <button id="buyVip" class="btn" style="border-color:var(--yellow); box-shadow:var(--yellow-glow)">Купить VIP</button>
+          <div class="note">После покупки вы получите персональный код. Ввод через кнопку VIP вверху.</div>
+        </div>
+      </div>
+
+      <div class="panel blue">
+        <h3 style="color:#bfc3ff; text-shadow:0 0 10px #6b6bff88">AURA</h3>
+        <div class="note">Покупайте и применяйте свечение ника.</div>
+        <div id="auraList" class="list"></div>
+        <div class="divider"></div>
+        <div class="row cols-3">
+          <div>
+            <label class="tag">Цвет 1</label>
+            <input id="auraColor1" type="color" class="input" value="#ff0066" />
+          </div>
+          <div>
+            <label class="tag">Цвет 2</label>
+            <input id="auraColor2" type="color" class="input" value="#00ccff" />
+          </div>
+          <div>
+            <label class="tag">Градиент</label>
+            <select id="auraDir" class="select">
+              <option value="90deg">Слева → Справа</option>
+              <option value="180deg">Сверху → Вниз</option>
+              <option value="45deg">Диагональ ↘</option>
+              <option value="135deg">Диагональ ↙</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:6px">
+          <button id="buyCustomAura" class="btn" style="border-color:var(--vio); box-shadow:0 0 8px #6b6bff88;">Купить КАСТОМНЫЙ — 500 🪙</button>
+        </div>
+        <div class="tag">После покупки экипируйте ауру в Инвентаре.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Business Drawer -->
+  <div id="business" class="drawer" aria-hidden="true">
+    <div class="drawer-top">
+      <div class="drawer-title" style="color:#26d07c; text-shadow:0 0 10px #26d07c88">БИЗНЕС</div>
+      <button id="businessCloseX" class="drawer-close" title="Закрыть">✕</button>
+    </div>
+    <div class="drawer-grid">
+      <div class="panel green">
+        <h3 style="color:#26d07c; text-shadow:0 0 10px #26d07c88">Пассивный доход</h3>
+        <div class="note">Покупайте бизнесы и получайте доход ежесекундно.</div>
+        <div id="bizList" class="list"></div>
+        <div class="divider"></div>
+        <div class="note">Ваш суммарный доход: <b><span id="bizIncome">0</span> 🪙/сек</b></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h2 class="neon-red">Профиль</h2>
+
+      <div class="row cols-2">
+        <div>
+          <label class="tag">NickName</label>
+          <input id="nickInput" class="input" placeholder="Введите ник" />
+          <div class="tag">VIP подсвечивает ник жёлтым, AURA переопределяет стиль ника.</div>
+          <div id="nickPreview" style="margin-top:8px; font-weight:800;">
+            <span id="nickPreviewText" class="neon-red">Гость</span>
+            <div style="margin-top:2px;">
+              <span id="nickPreviewVip" class="vip-badge" style="vertical-align:middle">VIP</span>
+              <div id="nickPreviewVipTitle" class="vip-title" style="display:none">VIP</div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <label class="tag">Аватар из галереи</label>
+          <div id="gallery" class="gallery"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <label class="tag">Смена пароля</label>
+        <input id="oldPass" type="password" class="input" placeholder="Старый пароль" />
+        <input id="newPass" type="password" class="input" placeholder="Новый пароль (мин. 4 символа)" />
+        <div class="action">
+          <button id="changePass" class="btn red">Сменить пароль</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="row">
+        <label class="tag">Статистика и достижения</label>
+        <div id="statsBox" class="panel"></div>
+      </div>
+
+      <div class="action">
+        <button id="logoutBtn" class="btn">Выйти</button>
+        <button id="saveProfile" class="btn red">Сохранить</button>
+        <button id="closeProfile" class="btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Inventory Modal -->
+  <div id="inventoryModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h2 style="color:#bfc3ff; text-shadow:0 0 10px #6b6bff88">Инвентарь</h2>
+
+      <div class="row cols-2">
+        <div class="inv-card">
+          <div class="tag">Бусты (множитель клика)</div>
+          <div id="invBoosts" class="row" style="margin-top:6px"></div>
+        </div>
+        <div class="inv-card">
+          <div class="tag">AURA (оформление ника)</div>
+          <div id="invAuras" class="row" style="margin-top:6px"></div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="inv-card">
+        <div class="checkline">
+          <div>
+            <div style="font-weight:800">VIP</div>
+            <div class="tag">Активируется кодом в разделе VIP. В инвентаре отображается состояние.</div>
+          </div>
+          <label class="equip">
+            <input type="checkbox" id="invVipEquipped" disabled />
+            <span>Экипирована</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="action">
+        <button id="closeInventory" class="btn">Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIP Modal -->
+  <div id="vipModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h2 class="neon-yellow">VIP</h2>
+      <div class="row">
+        <div class="tag">Введите VIP код, чтобы активировать привилегии (×7 клики, +300 🪙/сек, титул VIP).</div>
+        <input id="vipCodeInput" class="code-input" placeholder="Например: VIP-48291" />
+        <div class="action">
+          <button id="activateVip" class="btn" style="border-color:var(--yellow); box-shadow:var(--yellow-glow)">Активировать</button>
+          <button id="closeVip" class="btn">Закрыть</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="row">
+        <div class="tag">Промокоды</div>
+        <div class="row cols-2">
+          <input id="promoInput" class="code-input" placeholder="Введите промокод (например: GOODBOST)" />
+          <button id="applyPromo" class="btn">Применить</button>
+        </div>
+        <div id="promoMsg" class="tag"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CAPTCHA overlay (3 digits) -->
+  <div id="captchaModal" class="captcha-overlay" aria-hidden="true">
+    <div class="captcha-card">
+      <h2 class="neon-red">Проверка</h2>
+      <div class="hint">Введите 3 цифры, чтобы продолжить кликать</div>
+      <div id="captchaWord" class="captcha-text">123</div>
+      <input id="captchaInput" class="input captcha-input" placeholder="Например: 123" inputmode="numeric" />
+      <div class="action" style="justify-content:center">
+        <button id="captchaSubmit" class="btn red">Подтвердить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal-backdrop" aria-hidden="true">
+    <div class="modal">
+      <h2 class="neon-red">Вход / Регистрация</h2>
+      <div class="row">
+        <input id="authNick" class="input" placeholder="NickName" />
+        <input id="authPass" type="password" class="input" placeholder="Пароль" />
+        <div class="action">
+          <button id="loginBtn" class="btn">Войти</button>
+          <button id="registerBtn" class="btn red">Зарегистрироваться</button>
+        </div>
+        <div id="authMsg" class="tag"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Config ----------
+    const AVATARS = ['👾','😎','🧠','🐺','🔥','⚡️','🦂','🦾','🥷','💀'];
+    const BOOSTS = [
+      {x:2, cost:500},
+      {x:3, cost:2500},
+      {x:4, cost:7500},
+      {x:5, cost:15000},
+    ];
+    const AURAS = [
+      {id:'white',  name:'Белая (перелив)',            price:100, class:'aura aura-white'},
+      {id:'purple', name:'Фиолетовая (перелив)',       price:150, class:'aura aura-purple'},
+      {id:'custom', name:'КАСТОМНЫЙ (любой градиент)', price:500, class:'aura'}
+    ];
+    const VIP_PRICE = 150000;
+    const VIP_MULT = 7;
+    const VIP_SEC = 300; // per second
+    const PROMOS = { 'GOODBOST': {coins:10000, once:true, note:'+10 000 🪙'} };
+
+    // Business catalog
+    const BUSINESSES = [
+      {id:'food',  name:'Ларёк еды',   price:1000,    sec:30},
+      {id:'taxi',  name:'Таксопарк',   price:10000,   sec:100},
+      {id:'hotel', name:'Отель',       price:70000,   sec:400},
+      {id:'air',   name:'Авиакомпания',price:500000,  sec:1500},
+      {id:'bank',  name:'Банк',        price:7000000, sec:15000},
+    ];
+
+    const LS = { USERS:'lc_users', SESSION:'lc_session' };
+
+    // ---------- Helpers ----------
+    const $ = sel => document.querySelector(sel);
+    const showModal = (el) => el.classList.add('show');
+    const closeModal = (el) => el.classList.remove('show');
+    const now = () => Date.now();
+    const fmt = (n)=> n.toLocaleString('ru-RU');
+    const sha = (s)=> btoa(unescape(encodeURIComponent(s))).split('').reverse().join('');
+    const randDigits = (len=3)=> Array.from({length:len},()=> Math.floor(Math.random()*10)).join('');
+
+    // ---------- Storage ----------
+    function loadUsers(){ try{ return JSON.parse(localStorage.getItem(LS.USERS)||'{}'); }catch{ return {}; } }
+    function saveUsers(db){ localStorage.setItem(LS.USERS, JSON.stringify(db)); }
+    function getUser(uid){ const db = loadUsers(); return db[uid] || null; }
+    function putUser(u){ const db = loadUsers(); db[u.id] = u; saveUsers(db); }
+    function currentUserId(){ return localStorage.getItem(LS.SESSION) || null; }
+    function setSession(uid){ if(uid) localStorage.setItem(LS.SESSION, uid); else localStorage.removeItem(LS.SESSION); }
+
+    function defaultUser(nick, passHash){
+      const id = nick.toLowerCase();
+      return {
+        id, nick, passHash,
+        avatar: AVATARS[Math.floor(Math.random()*AVATARS.length)],
+        coins: 0, multiplier: 1, clicks: 0,
+        clicksSinceCaptcha: 0,
+        boostsOwned: [],
+        ownedAuras: [],
+        equippedAura: null,
+        customAura: {c1:'#ff0066', c2:'#00ccff', dir:'90deg'},
+        vip: { purchasedCodes: [], active: false, lastTick: null },
+        promosUsed: {},
+        businesses: { owned: {} }, // id: true
+        achievements: { firstClick:false, hundredClicks:false, firstBoost:false, vipBought:false, vipActivated:false },
+        createdAt: now(), lastLogin: now()
+      };
+    }
+
+    // ---------- Elements ----------
+    const coinsEl = $('#coins');
+    const multTag = $('#multiplierTag');
+    const clickBtn = $('#clickBtn');
+    const miniStats = $('#miniStats');
+    const hdrNick = $('#hdrNick');
+    const hdrAvatar = $('#hdrAvatar');
+    const hdrVipRow = $('#hdrVipRow');
+    const hdrVipTitle = $('#hdrVipTitle');
+    const profileBtn = $('#profileBtn');
+    const vipBtn = $('#vipBtn');
+    const inventoryBtn = $('#inventoryBtn');
+
+    const store = $('#store');
+    const storeCloseX = $('#storeCloseX');
+    const openStoreBtn = $('#openStore');
+    const boostList = $('#boostList');
+    const buyVipBtn = $('#buyVip');
+    const auraList = $('#auraList');
+    const auraColor1 = $('#auraColor1');
+    const auraColor2 = $('#auraColor2');
+    const auraDir = $('#auraDir');
+    const buyCustomAura = $('#buyCustomAura');
+
+    const business = $('#business');
+    const businessCloseX = $('#businessCloseX');
+    const openBusinessBtn = $('#openBusiness');
+    const bizList = $('#bizList');
+    const bizIncomeEl = $('#bizIncome');
+
+    const profileModal = $('#profileModal');
+    const nickInput = $('#nickInput');
+    const nickPreviewText = $('#nickPreviewText');
+    const nickPreviewVip = $('#nickPreviewVip');
+    const nickPreviewVipTitle = $('#nickPreviewVipTitle');
+    const gallery = $('#gallery');
+    const oldPass = $('#oldPass');
+    const newPass = $('#newPass');
+    const changePassBtn = $('#changePass');
+    const statsBox = $('#statsBox');
+    const saveProfileBtn = $('#saveProfile');
+    const closeProfileBtn = $('#closeProfile');
+    const logoutBtn = $('#logoutBtn');
+
+    const vipModal = $('#vipModal');
+    const vipCodeInput = $('#vipCodeInput');
+    const activateVipBtn = $('#activateVip');
+    const closeVipBtn = $('#closeVip');
+    const promoInput = $('#promoInput');
+    const applyPromoBtn = $('#applyPromo');
+    const promoMsg = $('#promoMsg');
+
+    const captchaModal = $('#captchaModal');
+    const captchaWordEl = $('#captchaWord');
+    const captchaInput = $('#captchaInput');
+    const captchaSubmit = $('#captchaSubmit');
+
+    const authModal = $('#authModal');
+    const authNick = $('#authNick');
+    const authPass = $('#authPass');
+    const loginBtn = $('#loginBtn');
+    const registerBtn = $('#registerBtn');
+    const authMsg = $('#authMsg');
+
+    // ---------- Runtime ----------
+    let user = null;
+    let tickTimer = null; // 1s loop for VIP & business
+    let captchaCode = '';
+
+    // Auth flow
+    function ensureAuth(){
+      const uid = currentUserId();
+      if(!uid || !getUser(uid)){ showModal(authModal); return; }
+      user = getUser(uid);
+      user.lastLogin = now();
+      putUser(user);
+      hydrateUI();
+      startTickLoop();
+    }
+    function tryLogin(){
+      const nick = (authNick.value||'').trim();
+      const pass = (authPass.value||'').trim();
+      if(!nick || !pass){ authMsg.textContent = 'Введите ник и пароль'; return; }
+      const uid = nick.toLowerCase();
+      const dbUser = getUser(uid);
+      if(!dbUser){ authMsg.textContent = 'Пользователь не найден'; return; }
+      if(dbUser.passHash !== sha(pass)){ authMsg.textContent = 'Неверный пароль'; return; }
+      setSession(uid);
+      user = dbUser;
+      user.lastLogin = now(); putUser(user);
+      authMsg.textContent = ''; closeModal(authModal);
+      hydrateUI(); startTickLoop();
+    }
+    function tryRegister(){
+      const nick = (authNick.value||'').trim();
+      const pass = (authPass.value||'').trim();
+      if(!nick || !pass){ authMsg.textContent = 'Введите ник и пароль'; return; }
+      if(pass.length < 4){ authMsg.textContent = 'Пароль слишком короткий (мин. 4)'; return; }
+      const uid = nick.toLowerCase();
+      const db = loadUsers();
+      if(db[uid]){ authMsg.textContent = 'Такой ник уже занят'; return; }
+      const u = defaultUser(nick, sha(pass));
+      db[uid] = u; saveUsers(db); setSession(uid);
+      user = u;
+      authMsg.textContent = 'Аккаунт создан. Добро пожаловать!';
+      setTimeout(()=>{ closeModal(authModal); hydrateUI(); startTickLoop(); }, 300);
+    }
+
+    // AURA apply
+    function applyAuraToNick(el){
+      el.classList.remove('aura','aura-white','aura-purple','neon-red','neon-yellow');
+      el.style.backgroundImage = '';
+      const a = user.equippedAura;
+      if(a === 'white'){ el.classList.add('aura','aura-white'); }
+      else if(a === 'purple'){ el.classList.add('aura','aura-purple'); }
+      else if(a === 'custom'){
+        el.classList.add('aura');
+        const {c1,c2,dir} = user.customAura || {c1:'#ff0066', c2:'#00ccff', dir:'90deg'};
+        el.style.backgroundImage = `linear-gradient(${dir}, ${c1}, ${c2}, ${c1})`;
+      } else {
+        if(user.vip.active){ el.classList.add('neon-yellow'); } else { el.classList.add('neon-red'); }
+      }
+    }
+
+    // UI
+    function hydrateUI(){
+      if(!user) return;
+      coinsEl.textContent = fmt(user.coins);
+      multTag.textContent = '×' + user.multiplier;
+      hdrNick.textContent = user.nick;
+      hdrAvatar.textContent = user.avatar;
+
+      const vipOn = user.vip.active === true;
+      hdrVipRow.style.display = vipOn ? 'inline-block' : 'none';
+      hdrVipTitle.style.display = vipOn ? 'block' : 'none';
+      profileBtn.classList.toggle('vip-on', vipOn);
+
+      applyAuraToNick(hdrNick);
+
+      nickInput.value = user.nick;
+      nickPreviewText.textContent = user.nick;
+      applyAuraToNick(nickPreviewText);
+      nickPreviewVip.style.display = vipOn ? 'inline-block' : 'none';
+      nickPreviewVipTitle.style.display = vipOn ? 'block' : 'none';
+
+      buildBoosts();
+      buildAuras();
+      buildGallery();
+      buildStats();
+      buildInventory();
+      buildBusinesses();
+      miniStats.textContent = `Множитель: ×${user.multiplier}. Клики: ${fmt(user.clicks)}. Доход/сек: ${fmt(calcBizIncome() + (user.vip.active?VIP_SEC:0))}`;
+    }
+
+    // Click + CAPTCHA (3 digits every 150 clicks)
+    function needCaptcha(){
+      return user.clicksSinceCaptcha >= 150;
+    }
+    function openCaptcha(){
+      captchaCode = randDigits(3);
+      captchaWordEl.textContent = captchaCode;
+      captchaInput.value = '';
+      showModal(captchaModal);
+    }
+    function closeCaptcha(){
+      closeModal(captchaModal);
+      user.clicksSinceCaptcha = 0;
+      putUser(user);
+    }
+
+    clickBtn.addEventListener('click', ()=>{
+      if(!user) return;
+      if(needCaptcha()){ openCaptcha(); return; }
+      const add = user.multiplier;
+      user.clicks += 1;
+      user.clicksSinceCaptcha += 1;
+      user.coins += add;
+      if(!user.achievements.firstClick) user.achievements.firstClick = true;
+      if(user.clicks >= 100) user.achievements.hundredClicks = true;
+      putUser(user);
+      coinsEl.textContent = fmt(user.coins);
+      miniStats.textContent = `Множитель: ×${user.multiplier}. Клики: ${fmt(user.clicks)}.`;
+      if(needCaptcha()) openCaptcha();
+    });
+
+    captchaSubmit.addEventListener('click', ()=>{
+      const val = (captchaInput.value||'').trim();
+      if(val === captchaCode){
+        closeCaptcha();
+      }else{
+        alert('Неверный код. Попробуйте ещё раз.');
+      }
+    });
+    captchaInput.addEventListener('keydown', e=>{ if(e.key==='Enter') captchaSubmit.click(); });
+
+    // Drawers
+    function openDrawer(el){ el.classList.add('open'); }
+    function closeDrawer(el){ el.classList.remove('open'); }
+    openStoreBtn.addEventListener('click', ()=> openDrawer(store));
+    storeCloseX.addEventListener('click', ()=> closeDrawer(store));
+    openBusinessBtn.addEventListener('click', ()=> { buildBusinesses(); openDrawer(business); });
+    businessCloseX.addEventListener('click', ()=> closeDrawer(business));
+
+    // BOOSTS
+    function buildBoosts(){
+      boostList.innerHTML = '';
+      BOOSTS.forEach(b=>{
+        const owned = user.boostsOwned.includes(b.x);
+        const worseOrEqual = user.multiplier >= b.x && !user.vip.active;
+        const row = document.createElement('div');
+        row.className = 'item-row' + ((owned||worseOrEqual)?' locked':'');
+        const left = document.createElement('div');
+        left.innerHTML = `<div>×${b.x} клики</div><div class="tag">Цена: ${fmt(b.cost)} 🪙</div>`;
+        const btn = document.createElement('button');
+        btn.className='btn';
+        btn.textContent = owned ? 'Куплено' : (worseOrEqual ? 'Недоступно' : 'Купить');
+        btn.disabled = owned || worseOrEqual;
+        btn.addEventListener('click', ()=>buyBoost(b.x, b.cost));
+        row.append(left, btn);
+        boostList.appendChild(row);
+      });
+    }
+    function buyBoost(x, cost){
+      if(user.coins < cost){ alert('Недостаточно коинов'); return; }
+      if(user.multiplier >= x && !user.vip.active){ alert('У вас уже есть такой или лучший множитель'); return; }
+      user.coins -= cost;
+      user.multiplier = user.vip.active ? Math.max(VIP_MULT, x) : x;
+      if(!user.boostsOwned.includes(x)) user.boostsOwned.push(x);
+      user.achievements.firstBoost = true;
+      putUser(user);
+      hydrateUI();
+      alert('Куплено ×' + x + ' клики!');
+    }
+
+    // AURAS (store)
+    function buildAuras(){
+      auraList.innerHTML = '';
+      AURAS.filter(a=>a.id!=='custom').forEach(a=>{
+        const owned = user.ownedAuras.includes(a.id);
+        const row = document.createElement('div');
+        row.className = 'item-row' + (owned ? ' locked' : '');
+        const left = document.createElement('div');
+        const sample = `<span class="${a.class}" style="font-weight:900;">AURA</span>`;
+        left.innerHTML = `<div>${a.name}</div><div class="tag">Пример: ${sample}</div>`;
+        const right = document.createElement('div');
+        if(owned){
+          right.innerHTML = '<span class="tag">Куплено</span>';
+        }else{
+          const price = document.createElement('span'); price.className = 'price'; price.textContent = `${fmt(a.price)} 🪙`;
+          const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = 'Купить';
+          btn.addEventListener('click', ()=>buyAura(a.id, a.price));
+          right.append(price, document.createTextNode(' '), btn);
+        }
+        row.append(left, right);
+        auraList.appendChild(row);
+      });
+      [auraColor1, auraColor2, auraDir].forEach(el=>{
+        el.addEventListener('input', ()=> {
+          user.customAura = { c1: auraColor1.value, c2: auraColor2.value, dir: auraDir.value };
+          putUser(user);
+          hydrateUI();
+        });
+      });
+    }
+    function buyAura(id, price){
+      if(user.coins < price){ alert('Недостаточно коинов'); return; }
+      if(user.ownedAuras.includes(id)){ alert('Уже куплено'); return; }
+      user.coins -= price;
+      user.ownedAuras.push(id);
+      putUser(user);
+      hydrateUI();
+      alert('AURA приобретена: ' + id);
+    }
+    buyCustomAura.addEventListener('click', ()=>{
+      const a = AURAS.find(x=>x.id==='custom');
+      if(user.ownedAuras.includes('custom')){ alert('КАСТОМНАЯ AURA уже куплена'); return; }
+      if(user.coins < a.price){ alert('Недостаточно коинов'); return; }
+      user.coins -= a.price;
+      user.ownedAuras.push('custom');
+      user.customAura = { c1:auraColor1.value, c2:auraColor2.value, dir:auraDir.value };
+      putUser(user);
+      hydrateUI();
+      alert('КАСТОМНАЯ AURA приобретена!');
+    });
+
+    // VIP buy/activate
+    buyVipBtn.addEventListener('click', ()=>{
+      if(user.coins < VIP_PRICE){ alert('Недостаточно коинов для VIP'); return; }
+      user.coins -= VIP_PRICE;
+      const code = 'VIP-' + Math.floor(10000 + Math.random()*90000);
+      user.vip.purchasedCodes.push(code);
+      user.achievements.vipBought = true;
+      putUser(user);
+      hydrateUI();
+      alert('Ваш VIP код: ' + code);
+    });
+    vipBtn.addEventListener('click', ()=> showModal(vipModal));
+    closeVipBtn.addEventListener('click', ()=> closeModal(vipModal));
+    $('#activateVip').addEventListener('click', ()=>{
+      const input = (vipCodeInput.value||'').trim();
+      if(!input) return;
+      if(user.vip.purchasedCodes.includes(input)){
+        user.vip.active = true;
+        user.multiplier = Math.max(user.multiplier, VIP_MULT);
+        user.vip.lastTick = now();
+        user.vip.purchasedCodes = user.vip.purchasedCodes.filter(c=>c!==input);
+        user.achievements.vipActivated = true;
+        putUser(user); hydrateUI(); startTickLoop(true);
+        alert('VIP активирован!');
+      }else{
+        alert('Неверный VIP код');
+      }
+    });
+
+    // Promo
+    applyPromoBtn.addEventListener('click', ()=>{
+      const code = (promoInput.value||'').trim().toUpperCase();
+      promoMsg.textContent = '';
+      if(!code) return;
+      if(!(code in PROMOS)){ promoMsg.textContent = 'Промокод не найден'; return; }
+      if(PROMOS[code].once && user.promosUsed[code]){ promoMsg.textContent = 'Промокод уже использован'; return; }
+      const reward = PROMOS[code];
+      user.coins += (reward.coins||0);
+      user.promosUsed[code] = true;
+      putUser(user); hydrateUI();
+      promoMsg.textContent = `Успех: ${reward.note||''}`;
+    });
+
+    // Business
+    function buildBusinesses(){
+      bizList.innerHTML = '';
+      BUSINESSES.forEach(b=>{
+        const owned = !!user.businesses.owned[b.id];
+        const row = document.createElement('div');
+        row.className = 'item-row' + (owned ? ' locked' : '');
+        const left = document.createElement('div');
+        left.innerHTML = `<div>${b.name}</div><div class="tag">Стоимость: ${fmt(b.price)} 🪙 • Доход: ${fmt(b.sec)} 🪙/сек</div>`;
+        const right = document.createElement('div');
+        if(owned){
+          right.innerHTML = '<span class="tag">Куплено</span>';
+        }else{
+          const price = document.createElement('span'); price.className = 'price'; price.textContent = `${fmt(b.price)} 🪙`;
+          const btn = document.createElement('button'); btn.className='btn'; btn.textContent = 'Купить';
+          btn.addEventListener('click', ()=>buyBusiness(b));
+          right.append(price, document.createTextNode(' '), btn);
+        }
+        row.append(left, right);
+        bizList.appendChild(row);
+      });
+      bizIncomeEl.textContent = fmt(calcBizIncome());
+    }
+    function buyBusiness(biz){
+      if(user.businesses.owned[biz.id]){ alert('Уже куплено'); return; }
+      if(user.coins < biz.price){ alert('Недостаточно коинов'); return; }
+      user.coins -= biz.price;
+      user.businesses.owned[biz.id] = true;
+      putUser(user);
+      hydrateUI();
+      alert(`Куплен бизнес: ${biz.name}`);
+    }
+    function calcBizIncome(){
+      return BUSINESSES.filter(b=>user.businesses.owned[b.id]).reduce((s,b)=>s + b.sec, 0);
+    }
+
+    // 1s tick for VIP and business income (+ offline catch-up)
+    function startTickLoop(restart=false){
+      if(restart && tickTimer){ clearInterval(tickTimer); tickTimer = null; }
+      if(tickTimer) return;
+      // Offline catch-up
+      const last = user.vip.lastTick || now();
+      const elapsed = Math.floor((now() - last)/1000);
+      if(elapsed>0){
+        const vipGain = user.vip.active ? elapsed * VIP_SEC : 0;
+        const bizGain = elapsed * calcBizIncome();
+        const gain = vipGain + bizGain;
+        if(gain>0){
+          user.coins += gain;
+        }
+        user.vip.lastTick = last + elapsed*1000;
+        putUser(user);
+        hydrateUI();
+      }
+      tickTimer = setInterval(()=>{
+        if(!user) return;
+        const secGain = (user.vip.active ? VIP_SEC : 0) + calcBizIncome();
+        if(secGain>0){
+          user.coins += secGain;
+          user.vip.lastTick = now();
+          putUser(user);
+          coinsEl.textContent = fmt(user.coins);
+          miniStats.textContent = `Множитель: ×${user.multiplier}. Клики: ${fmt(user.clicks)}. Доход/сек: ${fmt(secGain)}`;
+        }
+      }, 1000);
+    }
+
+    // Profile modal
+    profileBtn.addEventListener('click', ()=>{
+      nickInput.value = user.nick;
+      updateNickPreview();
+      buildGallery();
+      buildStats();
+      showModal(profileModal);
+    });
+    closeProfileBtn.addEventListener('click', ()=> closeModal(profileModal));
+    function updateNickPreview(){
+      nickPreviewText.textContent = (nickInput.value||user.nick);
+      applyAuraToNick(nickPreviewText);
+      const vipOn = user.vip.active;
+      nickPreviewVip.style.display = vipOn ? 'inline-block' : 'none';
+      nickPreviewVipTitle.style.display = vipOn ? 'block' : 'none';
+    }
+    nickInput.addEventListener('input', updateNickPreview);
+
+    saveProfileBtn.addEventListener('click', ()=>{
+      const newNick = (nickInput.value||'').trim();
+      if(!newNick){ alert('Ник не может быть пустым'); return; }
+      if(newNick !== user.nick){
+        const newId = newNick.toLowerCase();
+        const db = loadUsers();
+        if(db[newId]){ alert('Такой ник уже занят'); return; }
+        delete db[user.id];
+        user.id = newId; user.nick = newNick;
+        db[newId] = user; saveUsers(db); setSession(newId);
+      }else{ putUser(user); }
+      hydrateUI();
+      alert('Профиль сохранён');
+      closeModal(profileModal);
+    });
+
+    changePassBtn.addEventListener('click', ()=>{
+      const oldP = oldPass.value||'';
+      const newP = newPass.value||'';
+      if(sha(oldP) !== user.passHash){ alert('Неверный старый пароль'); return; }
+      if(newP.length < 4){ alert('Новый пароль слишком короткий'); return; }
+      user.passHash = sha(newP); putUser(user);
+      oldPass.value = ''; newPass.value = '';
+      alert('Пароль изменён');
+    });
+
+    logoutBtn.addEventListener('click', ()=>{ setSession(null); closeModal(profileModal); showModal(authModal); });
+
+    function buildGallery(){
+      gallery.innerHTML = '';
+      AVATARS.forEach(a=>{
+        const el = document.createElement('div');
+        el.className = 'av-item' + (user.avatar===a?' selected':'');
+        el.textContent = a;
+        el.addEventListener('click', ()=>{
+          user.avatar = a; putUser(user);
+          document.querySelectorAll('.av-item').forEach(x=>x.classList.remove('selected'));
+          el.classList.add('selected'); hydrateUI();
+        });
+        gallery.appendChild(el);
+      });
+    }
+    function buildStats(){
+      const boosts = user.boostsOwned.sort((a,b)=>a-b).map(x=>'×'+x).join(', ') || '—';
+      const auras = user.ownedAuras.length ? user.ownedAuras.join(', ') : '—';
+      const vip = user.vip;
+      const biz = BUSINESSES.filter(b=>user.businesses.owned[b.id]).map(b=>b.name).join(', ') || '—';
+      statsBox.innerHTML = `
+        <div class="row cols-2">
+          <div><span class="tag">Баланс</span><div style="font-weight:700">${fmt(user.coins)} 🪙</div></div>
+          <div><span class="tag">Множитель</span><div style="font-weight:700">×${user.multiplier}</div></div>
+        </div>
+        <div class="row cols-2" style="margin-top:8px">
+          <div><span class="tag">Кликов всего</span><div style="font-weight:700">${fmt(user.clicks)}</div></div>
+          <div><span class="tag">Бусты</span><div style="font-weight:700">${boosts}</div></div>
+        </div>
+        <div class="row cols-2" style="margin-top:8px">
+          <div><span class="tag">VIP</span><div style="font-weight:700">${vip.active?'<span class="neon-yellow">Активен</span>':'Не активен'}</div></div>
+          <div><span class="tag">AURA</span><div style="font-weight:700">${auras}</div></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div><span class="tag">Бизнесы</span><div style="font-weight:700">${biz}</div></div>
+        </div>
+      `;
+    }
+
+    // Inventory
+    inventoryBtn.addEventListener('click', ()=>{ buildInventory(); showModal(inventoryModal); });
+    closeInventory.addEventListener('click', ()=> closeModal(inventoryModal));
+
+    function buildInventory(){
+      // Boosts
+      invBoosts.innerHTML = '';
+      const owned = [...user.boostsOwned].sort((a,b)=>a-b);
+      if(owned.length===0){
+        invBoosts.innerHTML = '<div class="tag">Нет купленных бустов</div>';
+      } else {
+        owned.forEach(x=>{
+          const line = document.createElement('div');
+          line.className = 'checkline';
+          line.innerHTML = `<div><b>×${x}</b> клики</div>`;
+          const label = document.createElement('label');
+          label.className = 'equip';
+          const cb = document.createElement('input');
+          cb.type = 'radio'; cb.name = 'equipBoost';
+          cb.checked = user.multiplier === x || (!user.boostsOwned.includes(user.multiplier) && user.multiplier===x);
+          label.append(cb, document.createTextNode('Экипировать'));
+          cb.addEventListener('change', ()=>{
+            user.multiplier = user.vip.active ? Math.max(VIP_MULT, x) : x;
+            putUser(user); hydrateUI();
+          });
+          line.append(label);
+          invBoosts.appendChild(line);
+        });
+      }
+
+      // Auras + 🎨 palette for custom
+      invAuras.innerHTML = '';
+      if(user.ownedAuras.length===0){
+        invAuras.innerHTML = '<div class="tag">Нет купленных аур</div>';
+      } else {
+        user.ownedAuras.forEach(id=>{
+          const def = AURAS.find(a=>a.id===id);
+          const line = document.createElement('div');
+          line.className = 'checkline';
+          const left = document.createElement('div');
+
+          let sample = '';
+          if(id==='white') sample = `<span class="aura aura-white" style="font-weight:900">AURA</span>`;
+          else if(id==='purple') sample = `<span class="aura aura-purple" style="font-weight:900">AURA</span>`;
+          else {
+            const {c1,c2,dir} = user.customAura||{c1:'#ff0066',c2:'#00ccff',dir:'90deg'};
+            sample = `<span class="aura" style="background-image:linear-gradient(${dir},${c1},${c2},${c1}); font-weight:900;">AURA</span>`;
+          }
+
+          left.innerHTML = `<div><b>${def ? def.name : id}</b></div><div class="tag">Пример: ${sample}</div>`;
+
+          const rightWrap = document.createElement('div');
+          rightWrap.style.display = 'flex';
+          rightWrap.style.alignItems = 'center';
+          rightWrap.style.gap = '8px';
+
+          // Equip
+          const label = document.createElement('label');
+          label.className = 'equip';
+          const cb = document.createElement('input');
+          cb.type = 'radio'; cb.name = 'equipAura';
+          cb.checked = user.equippedAura === id;
+          label.append(cb, document.createTextNode('Экипировать'));
+          cb.addEventListener('change', ()=>{
+            user.equippedAura = id;
+            putUser(user); hydrateUI();
+          });
+          rightWrap.appendChild(label);
+
+          // 🎨 Palette for custom
+          if(id==='custom'){
+            const paletteBtn = document.createElement('button');
+            paletteBtn.className = 'btn inline-btn';
+            paletteBtn.textContent = '🎨 Палитра';
+            rightWrap.appendChild(paletteBtn);
+
+            const paletteBox = document.createElement('div');
+            paletteBox.className = 'palette hidden';
+            paletteBox.innerHTML = `
+              <div class="row cols-3">
+                <div>
+                  <label class="tag">Цвет 1</label>
+                  <input type="color" class="input pal-c1" value="${user.customAura.c1}">
+                </div>
+                <div>
+                  <label class="tag">Цвет 2</label>
+                  <input type="color" class="input pal-c2" value="${user.customAura.c2}">
+                </div>
+                <div>
+                  <label class="tag">Градиент</label>
+                  <select class="select pal-dir">
+                    <option value="90deg" ${user.customAura.dir==='90deg'?'selected':''}>Слева → Справа</option>
+                    <option value="180deg" ${user.customAura.dir==='180deg'?'selected':''}>Сверху → Вниз</option>
+                    <option value="45deg" ${user.customAura.dir==='45deg'?'selected':''}>Диагональ ↘</option>
+                    <option value="135deg" ${user.customAura.dir==='135deg'?'selected':''}>Диагональ ↙</option>
+                  </select>
+                </div>
+              </div>
+              <div class="preview"><span class="aura pal-sample" style="background-image:linear-gradient(${user.customAura.dir},${user.customAura.c1},${user.customAura.c2},${user.customAura.c1});">Пример ника</span></div>
+              <div class="action" style="justify-content:flex-start">
+                <button class="btn pal-save">Сохранить</button>
+                <button class="btn pal-close">Скрыть</button>
+              </div>
+            `;
+            paletteBtn.addEventListener('click', ()=> paletteBox.classList.toggle('hidden'));
+            paletteBox.querySelector('.pal-close').addEventListener('click', ()=> paletteBox.classList.add('hidden'));
+            const c1El = paletteBox.querySelector('.pal-c1');
+            const c2El = paletteBox.querySelector('.pal-c2');
+            const dirEl = paletteBox.querySelector('.pal-dir');
+            const sampleEl = paletteBox.querySelector('.pal-sample');
+            const syncPreview = ()=>{ sampleEl.style.backgroundImage = `linear-gradient(${dirEl.value}, ${c1El.value}, ${c2El.value}, ${c1El.value})`; };
+            [c1El,c2El,dirEl].forEach(el=> el.addEventListener('input', syncPreview));
+            paletteBox.querySelector('.pal-save').addEventListener('click', ()=>{
+              user.customAura = { c1:c1El.value, c2:c2El.value, dir:dirEl.value };
+              putUser(user); hydrateUI();
+              alert('Кастомная AURA обновлена');
+            });
+            line.appendChild(paletteBox);
+          }
+
+          line.append(left, rightWrap);
+          invAuras.appendChild(line);
+        });
+
+        const noneLine = document.createElement('div');
+        noneLine.className = 'checkline';
+        noneLine.innerHTML = `<div><b>Без AURA</b></div>`;
+        const labelNone = document.createElement('label');
+        labelNone.className = 'equip';
+        const cbNone = document.createElement('input');
+        cbNone.type = 'radio'; cbNone.name = 'equipAura';
+        cbNone.checked = !user.equippedAura;
+        labelNone.append(cbNone, document.createTextNode('Снять ауру'));
+        cbNone.addEventListener('change', ()=>{
+          user.equippedAura = null; putUser(user); hydrateUI();
+        });
+        noneLine.append(labelNone);
+        invAuras.appendChild(noneLine);
+      }
+
+      invVipEquipped.checked = !!user.vip.active;
+    }
+
+    // Open/close modals
+    vipBtn.addEventListener('click', ()=> showModal(vipModal));
+    inventoryBtn.addEventListener('click', ()=> { buildInventory(); showModal(inventoryModal); });
+    closeInventory.addEventListener('click', ()=> closeModal(inventoryModal));
+    profileBtn.addEventListener('click', ()=>{
+      nickInput.value = user.nick;
+      updateNickPreview();
+      buildGallery();
+      buildStats();
+      showModal(profileModal);
+    });
+    closeProfileBtn.addEventListener('click', ()=> closeModal(profileModal));
+
+    // Auth handlers
+    loginBtn.addEventListener('click', tryLogin);
+    registerBtn.addEventListener('click', tryRegister);
+    [authNick, authPass].forEach(inp=> inp.addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); }));
+
+    // Close modals by backdrop
+    [profileModal, vipModal, inventoryModal].forEach(back=>{
+      back.addEventListener('click', (e)=>{ if(e.target===back) back.classList.remove('show'); });
+    });
+
+    // Init
+    ensureAuth();
+  </script>
+</body>
+</html>
